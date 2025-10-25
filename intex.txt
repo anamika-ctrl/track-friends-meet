@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Friend Tracker - Batman Edition</title>
+    <!-- Load Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=Inter:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 10vh;
+            background-color: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem;
+            color: #e0e0e0;
+        }
+
+        @media (min-width: 640px) {
+            body {
+                padding: 2rem;
+            }
+        }
+
+        /* --- View Toggle Button Styles --- */
+        .view-mode-button {
+            padding: 0.5rem 1rem;
+            font-weight: 700;
+            transition: all 0.2s;
+            border: 2px solid #B30000;
+            background-color: #2c2c2c;
+            color: #e0e0e0;
+            cursor: pointer;
+            /* Changed to fixed width and disabled grow for compact centering */
+            flex-grow: 0;
+            width: 150px; 
+            max-width: 150px;
+        }
+        
+        /* New two-button adjustment */
+        #view-toggle > .view-mode-button {
+            border-radius: 0;
+            border-right: none;
+        }
+        #view-toggle > .view-mode-button:first-child {
+            border-top-left-radius: 0.5rem;
+            border-bottom-left-radius: 0.5rem;
+        }
+        #view-toggle > .view-mode-button:last-child {
+            border-top-right-radius: 0.5rem;
+            border-bottom-right-radius: 0.5rem;
+            border-right: 2px solid #B30000; /* Restore the right border for the last one */
+        }
+
+        .view-mode-button.active {
+            background-color: #B30000;
+            color: white;
+            box-shadow: 0 0 10px rgba(179, 0, 0, 0.5);
+            z-index: 10;
+        }
+        .view-mode-button:not(.active):hover {
+            background-color: #444;
+        }
+        #view-toggle {
+            /* width: 100%; removed to allow shrink-wrapping */
+            max-width: 450px; /* This is just a safety maximum */
+            display: flex;
+            margin-bottom: 2rem;
+            justify-content: center; /* Ensure buttons are centered if container is wider than their total width */
+        }
+        
+        /* --- Friend Card Styles --- */
+        .friend-card {
+            background-color: #B30000;
+            color: #ffffff;
+            padding: 1rem;
+            padding-top: 1.5rem;
+            border-radius: 0.5rem; 
+            width: 180px; 
+            height: 145px; 
+            box-shadow: 0 8px 15px -5px rgba(179, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Inter', sans-serif; 
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative; 
+        }
+        .friend-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 12px 25px -8px rgba(179, 0, 0, 0.8);
+        }
+
+        .friend-card .friend-name {
+            font-weight: 800; 
+            font-size: 1.3rem; 
+            margin-bottom: 0.25rem;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5); 
+        }
+
+        .friend-card .count-label {
+            font-size: 0.8rem;
+            opacity: 0.7; 
+            margin-bottom: 0.75rem;
+            text-align: center;
+        }
+
+        .friend-card .count-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background-color: rgba(0, 0, 0, 0.3); 
+            padding: 0.3rem 0.6rem; 
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+        }
+
+        .friend-card .count-button {
+            background: none;
+            border: none;
+            color: #ffffff;
+            font-size: 1.6rem; 
+            font-weight: 700;
+            cursor: pointer;
+            width: 32px; 
+            height: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%; 
+            transition: background-color 0.1s, color 0.1s;
+        }
+        .friend-card .count-button:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #FFD700; 
+        }
+        .friend-card .count-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .friend-card .current-count {
+            font-size: 1.8rem; 
+            font-weight: 800; 
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .delete-friend-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background-color: rgba(0, 0, 0, 0.4);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.1s, color 0.1s;
+            line-height: 1; 
+        }
+        .delete-friend-btn:hover {
+            background-color: #FF0000; 
+            color: #ffffff;
+        }
+        .delete-friend-btn svg {
+            stroke: #f0f0f0;
+            width: 14px;
+            height: 14px;
+        }
+
+        .add-friend-card {
+            background-color: #8C0000; 
+            color: #f0f0f0; 
+            padding: 1rem;
+            border-radius: 0.5rem;
+            width: 180px;
+            height: 145px; 
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column; 
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+        }
+        .add-friend-card:hover {
+            background-color: #A30000; 
+            transform: translateY(-2px);
+        }
+        .add-friend-card .add-icon {
+            font-size: 3.5rem; 
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.7); 
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            line-height: 1; 
+            margin-bottom: 0.5rem; 
+        }
+        .add-friend-card .add-text {
+            font-size: 1rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        #monthly-nav {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            padding: 0.75rem 0;
+            width: 100%;
+            max-width: 450px; 
+            justify-content: space-between;
+            border-bottom: 2px solid #333333; 
+        }
+        #monthly-nav .nav-button {
+            background: none;
+            border: none;
+            color: #c0c0c0; 
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: color 0.2s, background-color 0.2s;
+        }
+        #monthly-nav .nav-button:hover {
+            color: #FFD700; 
+            background-color: rgba(255, 215, 0, 0.1); 
+        }
+        #monthly-nav .nav-button svg {
+            width: 32px; 
+            height: 32px;
+            stroke-width: 2.5; 
+        }
+
+        #monthly-nav .month-display {
+            font-family: 'Chakra Petch', sans-serif; 
+            font-size: 1.5rem; 
+            font-weight: 600; 
+            color: #f0f0f0; 
+            text-shadow: 0 0 8px rgba(255, 0, 0, 0.4); 
+            letter-spacing: 1px;
+            text-align: center;
+        }
+        @media (min-width: 640px) {
+            #monthly-nav .month-display {
+                font-size: 1.8rem;
+            }
+        }
+        
+        /* --- Modal Styles --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85); 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: #2c2c2c; 
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 0 25px rgba(179, 0, 0, 0.5); 
+            width: 90%;
+            max-width: 400px;
+            border: 2px solid #B30000; 
+            font-family: 'Inter', sans-serif;
+            position: relative;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 0.75rem;
+            margin-top: 0.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #555;
+            border-radius: 0.3rem;
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-button {
+            background-color: #B30000; 
+            color: white;
+            padding: 0.6rem 1.25rem;
+            border-radius: 0.3rem;
+            transition: background-color 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+        .modal-button:hover {
+            background-color: #FF0000;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        }
+        .modal-cancel {
+            background-color: #444;
+        }
+        .modal-cancel:hover {
+            background-color: #666;
+            box-shadow: none;
+        }
+        .modal-sub-button {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .close-modal-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: none;
+            border: none;
+            color: #f0f0f0;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            line-height: 1;
+            border-radius: 50%;
+            transition: background-color 0.1s, color 0.1s;
+        }
+
+        .close-modal-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #FF0000;
+        }
+
+        #sticker-btn {
+            background-color: #5d0000; 
+            color: #f0f0f0;
+            z-index: 999;
+        }
+        #sticker-btn:hover {
+            background-color: #b30000; 
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+        }
+
+        #notification-banner {
+            z-index: 2000;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center p-4 sm:p-8">
+    <!-- View Mode Toggle - Now only Monthly and Yearly -->
+    <div id="view-toggle">
+        <button id="view-monthly" class="view-mode-button active" data-mode="monthly">Monthly</button>
+        <button id="view-yearly" class="view-mode-button" data-mode="yearly">Yearly</button>
+    </div>
+
+    <!-- Monthly/Yearly Navigation Bar -->
+    <div id="monthly-nav">
+        <button id="prev-month-btn" class="nav-button" data-delta="-1">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div id="current-month-display" class="month-display"></div>
+        <button id="next-month-btn" class="nav-button" data-delta="1">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+    </div>
+
+    <!-- Friend Tracker Container -->
+    <div id="tracker-container" class="flex flex-wrap justify-center gap-6 mt-8">
+        <!-- Friend cards and add friend card will be inserted here by JavaScript -->
+    </div>
+    
+    <!-- Custom Modal for Adding a Friend -->
+    <div id="add-friend-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-modal-btn" data-modal="add-friend-modal" title="Close">&times;</button>
+            <h2 class="text-xl font-bold mb-4 text-white font-['Chakra_Petch']">Add New Friend</h2>
+            <label for="friend-name-input" class="block mb-2 text-sm font-medium">Friend's Name</label>
+            <input type="text" id="friend-name-input" class="modal-input" placeholder="e.g., Alfred Pennyworth" />
+            
+            <div class="flex flex-col sm:flex-row-reverse justify-end gap-3 pt-2"> 
+                <button id="add-friend-btn" class="modal-button">Add Friend</button>
+                <button id="cancel-add-btn" class="modal-button modal-cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Confirmation Modal -->
+    <div id="navigation-confirm-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-modal-btn" data-modal="navigation-confirm-modal" title="Close">&times;</button>
+            <h2 class="text-xl font-bold mb-4 text-white font-['Chakra_Petch']">Starting New Month</h2>
+            <p class="mb-6">The month of <span id="target-month-name" class="font-bold text-red-400"></span> hasn't been started yet. Would you like to **Keep** your current friends in the list, or **Start New List** for this month?</p>
+            
+            <div class="flex flex-col sm:flex-row-reverse justify-end gap-3 pt-2">
+                <button id="keep-same-list-btn" class="modal-button modal-sub-button">Keep Same List</button>
+                <button id="start-new-list-btn" class="modal-button modal-cancel modal-sub-button">Start New List</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticker Button -->
+    <button id="sticker-btn" class="fixed bottom-8 left-8 p-3 rounded-xl shadow-lg transition-all duration-200 flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.708 8.708a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-8.708-8.708z"/><line x1="16" x2="16" y1="8" y2="8"/></svg>
+        <span class="font-semibold text-lg">Add Sticker</span>
+    </button>
+
+    <!-- Notification Banner -->
+    <div id="notification-banner" class="fixed top-0 left-0 right-0 bg-red-800 text-white text-center py-3 shadow-lg transform -translate-y-full transition-transform duration-300 ease-in-out font-semibold"></div>
+
+    <script>
+        const STORAGE_KEY_FRIENDS = 'monthlyFriendTracker_friends';
+        const STORAGE_KEY_COUNTS = 'monthlyFriendTracker_counts';
+
+        let friends = []; 
+        let monthlyCounts = {}; 
+        let currentViewDate = new Date(); 
+        let viewMode = 'monthly'; 
+
+        let pendingNavigation = { targetDate: null, sourceMonthKey: '', targetMonthKey: '' };
+
+        let trackerContainer, monthDisplay, prevButton, nextButton, stickerButton, notificationBanner;
+        let addFriendModal, nameInput, addButton, cancelButton;
+        let navConfirmModal, targetMonthName, keepSameListBtn, startNewListBtn;
+        let viewMonthlyBtn, viewYearlyBtn; 
+
+        const formatMonth = (date) => `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+        const isMonthBeforeOrSame = (monthKey1, monthKey2) => monthKey1 <= monthKey2;
+        const isMonthAfter = (monthKey1, monthKey2) => monthKey1 > monthKey2;
+
+        // Utility to get yearly totals
+        function getYearlyCount(friendName, date) {
+            const year = date.getFullYear();
+            let totalCount = 0;
+            // Iterate through all 12 months (0 to 11) of the target year
+            for (let month = 0; month < 12; month++) {
+                const monthKey = `${year}-${(month + 1).toString().padStart(2, '0')}`;
+                const count = (monthlyCounts[monthKey] && monthlyCounts[monthKey][friendName]) || 0;
+                totalCount += count;
+            }
+            return totalCount;
+        }
+
+        function loadData() {
+            try {
+                const storedFriends = localStorage.getItem(STORAGE_KEY_FRIENDS);
+                friends = storedFriends ? JSON.parse(storedFriends) : []; 
+                
+                const realCurrentMonthKey = formatMonth(new Date());
+                
+                // Ensure friend objects have necessary properties
+                friends = friends.map(friend => {
+                    if (typeof friend === 'string') {
+                        return { name: friend, startMonth: realCurrentMonthKey, removeMonth: null };
+                    }
+                    if (friend.removeMonth === undefined) friend.removeMonth = null;
+                    if (friend.startMonth === undefined) friend.startMonth = realCurrentMonthKey;
+                    return friend;
+                });
+
+                const storedCounts = localStorage.getItem(STORAGE_KEY_COUNTS);
+                monthlyCounts = storedCounts ? JSON.parse(storedCounts) : {};
+            } catch (error) {
+                console.error("Error loading data from localStorage:", error);
+                friends = []; 
+                monthlyCounts = {};
+            }
+            saveData(); 
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_FRIENDS, JSON.stringify(friends));
+                localStorage.setItem(STORAGE_KEY_COUNTS, JSON.stringify(monthlyCounts));
+            } catch (error) {
+                console.error("Error saving data to localStorage:", error);
+            }
+        }
+
+        function getVisibleFriends(monthKey) {
+            return friends.filter(friend => {
+                const added = isMonthBeforeOrSame(friend.startMonth, monthKey);
+                const notRemoved = friend.removeMonth === null || isMonthAfter(friend.removeMonth, monthKey);
+                return added && notRemoved;
+            });
+        }
+
+        function updateFriendCountDisplay(friendName) {
+            // This is only called when in 'monthly' view mode
+            const currentMonthKey = formatMonth(currentViewDate);
+            const count = (monthlyCounts[currentMonthKey] && monthlyCounts[currentMonthKey][friendName]) || 0;
+            const countElement = document.getElementById(`count-${currentMonthKey}-${friendName}`);
+            if (countElement) countElement.textContent = count;
+        }
+
+        function adjustCount(friendName, delta) {
+            // Counting is only allowed in Monthly view
+            if (viewMode !== 'monthly') {
+                showNotification("Counts can only be modified in Monthly View.");
+                return;
+            }
+
+            const currentMonthKey = formatMonth(currentViewDate);
+            
+            if (!monthlyCounts[currentMonthKey]) monthlyCounts[currentMonthKey] = {};
+            if (!monthlyCounts[currentMonthKey][friendName]) monthlyCounts[currentMonthKey][friendName] = 0;
+
+            const newCount = monthlyCounts[currentMonthKey][friendName] + delta;
+            monthlyCounts[currentMonthKey][friendName] = Math.max(0, newCount); 
+            
+            saveData();
+            updateFriendCountDisplay(friendName);
+        }
+        
+        function removeFriend(friendName) {
+            const currentMonthKey = formatMonth(currentViewDate);
+            const friend = friends.find(f => f.name === friendName);
+
+            if (friend) {
+                // Set the current month as the removal month
+                friend.removeMonth = currentMonthKey;
+                saveData();
+                renderTracker();
+                showNotification(`"${friendName}" removed from tracking starting this period.`);
+            } else {
+                console.error("Attempted to remove non-existent friend.");
+            }
+        }
+
+        function createFriendCard(friendName) {
+            let count, labelText, disableControls, countElementId;
+
+            if (viewMode === 'monthly') {
+                const currentMonthKey = formatMonth(currentViewDate);
+                count = (monthlyCounts[currentMonthKey] && monthlyCounts[currentMonthKey][friendName]) || 0;
+                labelText = 'Times you met this month';
+                disableControls = false;
+                // Use month key for ID so adjustCount can update it dynamically
+                countElementId = `count-${currentMonthKey}-${friendName}`; 
+            } else { // yearly
+                count = getYearlyCount(friendName, currentViewDate);
+                labelText = `Year ${currentViewDate.getFullYear()} Total`;
+                disableControls = true;
+                countElementId = `count-yearly-view-${friendName}`; 
+            }
+            
+            const card = document.createElement('div');
+            card.className = 'friend-card';
+            card.innerHTML = `
+                <button class="delete-friend-btn" title="Remove Friend">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white/80"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+                <div class="friend-name">${friendName}</div>
+                <div class="count-label">${labelText}</div>
+                <div class="count-controls ${disableControls ? 'opacity-50 pointer-events-none' : ''}">
+                    <button class="count-button decrement-btn" ${disableControls ? 'disabled' : ''}>-</button>
+                    <span id="${countElementId}" class="current-count">${count}</span>
+                    <button class="count-button increment-btn" ${disableControls ? 'disabled' : ''}>+</button>
+                </div>
+            `;
+
+            if (!disableControls) {
+                card.querySelector('.increment-btn').addEventListener('click', () => adjustCount(friendName, 1));
+                card.querySelector('.decrement-btn').addEventListener('click', () => adjustCount(friendName, -1));
+            }
+            
+            card.querySelector('.delete-friend-btn').addEventListener('click', (e) => {
+                e.stopPropagation(); 
+                removeFriend(friendName);
+            });
+
+            return card;
+        }
+
+        function createAddFriendCard() {
+            const addCard = document.createElement('div');
+            addCard.className = 'add-friend-card';
+            addCard.innerHTML = `<span class="add-icon">+</span><span class="add-text">Add a Friend</span>`;
+            addCard.addEventListener('click', () => showModal(addFriendModal));
+            return addCard;
+        }
+
+        function showModal(modalElement) {
+            if (modalElement === addFriendModal && nameInput) {
+                nameInput.value = '';
+                nameInput.focus();
+            }
+            if (modalElement) modalElement.classList.add('open');
+        }
+        
+        function closeModal(modalElement) {
+            if (modalElement) modalElement.classList.remove('open');
+        }
+
+        function handleAddFriend() {
+            if (!nameInput) return;
+
+            const newFriendName = nameInput.value.trim();
+            const currentMonthKey = formatMonth(currentViewDate); 
+            
+            if (newFriendName === "") {
+                showNotification("Please enter a friend's name.");
+                return;
+            }
+
+            let existingFriend = friends.find(friend => friend.name === newFriendName);
+
+            if (existingFriend) {
+                if (existingFriend.removeMonth !== null) {
+                    existingFriend.removeMonth = null;
+                    existingFriend.startMonth = currentMonthKey; 
+                    showNotification(`Friend "${newFriendName}" reactivated!`);
+                } else {
+                    showNotification(`Friend "${newFriendName}" is already being tracked.`);
+                    
+                    if (!monthlyCounts[currentMonthKey]) {
+                        monthlyCounts[currentMonthKey] = {};
+                    }
+                    
+                    closeModal(addFriendModal);
+                    return;
+                }
+            } else {
+                friends.push({ name: newFriendName, startMonth: currentMonthKey, removeMonth: null });
+                showNotification(`Friend "${newFriendName}" added!`);
+            }
+            
+            if (!monthlyCounts[currentMonthKey]) {
+                monthlyCounts[currentMonthKey] = {};
+            }
+            
+            saveData();
+            renderTracker(); 
+            closeModal(addFriendModal);
+        }
+
+        function renderTracker() {
+            if (trackerContainer) {
+                trackerContainer.innerHTML = ''; 
+                
+                const currentMonthKey = formatMonth(currentViewDate);
+                const filteredFriends = getVisibleFriends(currentMonthKey);
+
+                filteredFriends.forEach(friend => trackerContainer.appendChild(createFriendCard(friend.name)));
+                trackerContainer.appendChild(createAddFriendCard());
+            }
+        }
+
+        function showNotification(message) {
+            if (notificationBanner) {
+                notificationBanner.textContent = message;
+                notificationBanner.classList.remove('-translate-y-full');
+                notificationBanner.classList.add('translate-y-0');
+
+                setTimeout(() => {
+                    notificationBanner.classList.remove('translate-y-0');
+                    notificationBanner.classList.add('-translate-y-full');
+                }, 3000); 
+            }
+        }
+
+        function finalizeNavigation(targetDate, notificationMessage) {
+            currentViewDate = targetDate;
+            saveData(); 
+            
+            // Update display based on viewMode
+            if (monthDisplay) {
+                if (viewMode === 'monthly') {
+                    // Show month and year in monthly view
+                    monthDisplay.textContent = currentViewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                    document.getElementById('monthly-nav').style.display = 'flex';
+                } else { // yearly
+                    // Show only year in yearly view
+                    monthDisplay.textContent = currentViewDate.getFullYear().toString();
+                    document.getElementById('monthly-nav').style.display = 'flex'; 
+                }
+            }
+            renderTracker();
+            showNotification(notificationMessage);
+        }
+
+        function promptNavigation(delta) {
+            const sourceDate = new Date(currentViewDate); 
+            const targetDate = new Date(currentViewDate);
+            let notificationText;
+
+            if (viewMode === 'monthly') {
+                // Monthly navigation logic
+                targetDate.setDate(1); 
+                targetDate.setMonth(targetDate.getMonth() + delta);
+                
+                const sourceMonthKey = formatMonth(sourceDate);
+                const targetMonthKey = formatMonth(targetDate);
+                
+                const isMonthVisited = monthlyCounts.hasOwnProperty(targetMonthKey);
+                
+                if (isMonthVisited) {
+                    finalizeNavigation(targetDate, `Viewing ${targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.`);
+                    return;
+                }
+
+                const friendsToPotentiallyCarryOver = getVisibleFriends(sourceMonthKey);
+
+                if (friendsToPotentiallyCarryOver.length === 0) {
+                    monthlyCounts[targetMonthKey] = {}; // Initialize empty for the new month
+                    finalizeNavigation(targetDate, `Starting empty list for ${targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.`);
+                    return;
+                }
+
+                // Show modal for new month setup
+                pendingNavigation = { targetDate, sourceMonthKey, targetMonthKey };
+                if (targetMonthName) {
+                    targetMonthName.textContent = targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                }
+                showModal(navConfirmModal);
+                return;
+            } else { // viewMode === 'yearly'
+                // Yearly navigation logic: move 1 year.
+                targetDate.setFullYear(targetDate.getFullYear() + delta);
+                notificationText = `Viewing year ${targetDate.getFullYear()}.`;
+            }
+            
+            finalizeNavigation(targetDate, notificationText);
+        }
+
+        function handleNavigationConfirm(keepSameList) {
+            const { targetDate, targetMonthKey, sourceMonthKey } = pendingNavigation;
+            
+            if (!targetDate) return; 
+
+            let notificationMessage;
+            monthlyCounts[targetMonthKey] = {}; // Mark as visited
+
+            if (!keepSameList) {
+                const friendsToDisable = getVisibleFriends(sourceMonthKey);
+                friendsToDisable.forEach(friendToDisable => {
+                    const friend = friends.find(f => f.name === friendToDisable.name);
+                    if (friend) friend.removeMonth = targetMonthKey;
+                });
+                notificationMessage = `New list started for ${targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.`;
+            } else {
+                 notificationMessage = `Friend list carried over to ${targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.`;
+            }
+
+            finalizeNavigation(targetDate, notificationMessage);
+            closeModal(navConfirmModal);
+            pendingNavigation = { targetDate: null, sourceMonthKey: '', targetMonthKey: '' };
+        }
+        
+        function handleAddSticker() {
+            showNotification("Sticker functionality is a placeholder!");
+        }
+
+        function setViewMode(newMode) {
+            // Check if mode is changing. If not, do nothing.
+            if (viewMode === newMode) {
+                // Only re-render if we are initializing or forcing a view update
+                if (!viewMonthlyBtn) return; // Exit if initialization hasn't happened yet
+                
+                // Ensure buttons reflect the current (default) mode
+                viewMonthlyBtn.classList.remove('active');
+                viewYearlyBtn.classList.remove('active');
+                if (newMode === 'monthly') {
+                    viewMonthlyBtn.classList.add('active');
+                } else {
+                    viewYearlyBtn.classList.add('active');
+                }
+                return;
+            }
+
+            viewMode = newMode;
+            
+            // Update button classes
+            viewMonthlyBtn.classList.remove('active');
+            viewYearlyBtn.classList.remove('active');
+            
+            if (viewMode === 'monthly') {
+                viewMonthlyBtn.classList.add('active');
+            } else {
+                viewYearlyBtn.classList.add('active');
+            }
+
+            // Re-render display based on new mode
+            finalizeNavigation(currentViewDate, `Switched to ${viewMode} view.`);
+        }
+        
+        function initializeApp() {
+            trackerContainer = document.getElementById('tracker-container');
+            monthDisplay = document.getElementById('current-month-display');
+            prevButton = document.getElementById('prev-month-btn');
+            nextButton = document.getElementById('next-month-btn');
+            stickerButton = document.getElementById('sticker-btn'); 
+            notificationBanner = document.getElementById('notification-banner'); 
+            
+            addFriendModal = document.getElementById('add-friend-modal');
+            nameInput = document.getElementById('friend-name-input');
+            addButton = document.getElementById('add-friend-btn');
+            cancelButton = document.getElementById('cancel-add-btn');
+            
+            navConfirmModal = document.getElementById('navigation-confirm-modal');
+            targetMonthName = document.getElementById('target-month-name');
+            keepSameListBtn = document.getElementById('keep-same-list-btn');
+            startNewListBtn = document.getElementById('start-new-list-btn');
+
+            viewMonthlyBtn = document.getElementById('view-monthly');
+            viewYearlyBtn = document.getElementById('view-yearly');
+
+            loadData();
+            
+            // Initialize currentViewDate to the start of the current month for cleaner monthly nav logic
+            currentViewDate.setDate(1); 
+            
+            // Set initial view mode to 'monthly' and render
+            setViewMode('monthly'); 
+            
+            // Event Listeners for Navigation
+            if (prevButton) prevButton.addEventListener('click', (e) => promptNavigation(parseInt(e.currentTarget.dataset.delta)));
+            if (nextButton) nextButton.addEventListener('click', (e) => promptNavigation(parseInt(e.currentTarget.dataset.delta)));
+            
+            // Event Listeners for View Toggle
+            if (viewMonthlyBtn) viewMonthlyBtn.addEventListener('click', () => setViewMode('monthly'));
+            if (viewYearlyBtn) viewYearlyBtn.addEventListener('click', () => setViewMode('yearly')); 
+
+            // Event Listeners for Modals
+            if (keepSameListBtn) keepSameListBtn.addEventListener('click', () => handleNavigationConfirm(true));
+            if (startNewListBtn) startNewListBtn.addEventListener('click', () => handleNavigationConfirm(false));
+
+            if (addButton) addButton.addEventListener('click', handleAddFriend);
+            if (cancelButton) cancelButton.addEventListener('click', () => closeModal(addFriendModal));
+            if (nameInput) nameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleAddFriend(); });
+            
+            document.querySelectorAll('.close-modal-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const modalElement = document.getElementById(e.currentTarget.dataset.modal);
+                    closeModal(modalElement);
+                });
+            });
+
+            if (addFriendModal) addFriendModal.addEventListener('click', (e) => { if (e.target === addFriendModal) closeModal(addFriendModal); });
+            if (navConfirmModal) navConfirmModal.addEventListener('click', (e) => { if (e.target === navConfirmModal) closeModal(navConfirmModal); });
+            
+            if (stickerButton) stickerButton.addEventListener('click', handleAddSticker);
+        }
+
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
